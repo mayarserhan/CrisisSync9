@@ -1,5 +1,5 @@
 
-package com.crisissync;
+package com.crisissync.client.boundary;
 
 import com.crisissync.client.control.MockEquipmentControl;
 import com.crisissync.client.control.MockEquipmentControl.EquipmentRow;

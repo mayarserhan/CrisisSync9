@@ -1,5 +1,6 @@
 package com.crisissync;
 
+import com.crisissync.client.boundary.Main;
 import javafx.application.Application;
 
 /**

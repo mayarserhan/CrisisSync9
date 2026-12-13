@@ -2,7 +2,6 @@ package com.crisissync.server.boundary;
 
 import com.crisissync.server.control.CrisisSyncServer;
 import com.crisissync.server.control.ServerMonitorControl;
-import com.crisissync.server.dao.DatabaseConnection;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -19,7 +18,6 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.sql.Connection;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -423,22 +421,10 @@ public class ServerMonitor extends Application {
 
     private void checkDatabaseConnection() {
 
-        boolean connected;
-
-        try (Connection connection =
-                     DatabaseConnection.getConnection()) {
-
-            connected = connection.isValid(2);
-
-        } catch (Exception exception) {
-
-            connected = false;
-        }
-
-        boolean result = connected;
+        boolean connected = monitorControl.isDatabaseConnected();
 
         Platform.runLater(() ->
-                setDatabaseStatus(result)
+                setDatabaseStatus(connected)
         );
     }
 

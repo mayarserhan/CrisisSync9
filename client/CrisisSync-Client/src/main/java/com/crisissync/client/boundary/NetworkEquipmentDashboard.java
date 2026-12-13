@@ -1,5 +1,5 @@
 
-package com.crisissync;
+package com.crisissync.client.boundary;
 
 import com.crisissync.client.control.CrisisSyncClient;
 import com.crisissync.common.entity.Equipment;

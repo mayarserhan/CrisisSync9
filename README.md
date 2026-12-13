@@ -216,3 +216,29 @@ The automated concurrency test produced:
 The prototype demonstrates the core equipment-management and
 concurrency requirements. It is not the complete production system
 described in REQUIREMENTS.md.
+
+## Architecture Refactoring – December 13, 2026
+
+### ECB Architecture Alignment
+
+- Moved Main, EquipmentDashboard, and NetworkEquipmentDashboard into the `com.crisissync.client.boundary` package.
+- Updated ClientLauncher to reference the new package.
+- Removed direct SQL and DAO access from ServerMonitor.
+- Delegated database connectivity checks to ServerMonitorControl.
+- Preserved the existing OCSF Plus communication protocol, broadcast mechanism, and optimistic locking implementation.
+
+### Post-Refactoring Validation
+
+- [x] Server Maven build successful.
+- [x] Client Maven build successful.
+- [x] Executable Client and Server JAR files tested.
+- [x] MySQL connectivity verified.
+- [x] Three local clients connected successfully.
+- [x] Live broadcast verified.
+- [x] Conflict alerts verified.
+- [x] Double reservation prevented.
+- [x] Database consistency verified.
+- [x] Automated concurrency test passed: one successful reservation and two conflicts.
+- [ ] Distributed integration testing on four separate computers.
+
+All completed validation tests passed after the architecture refactoring.
