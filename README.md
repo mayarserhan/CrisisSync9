@@ -193,7 +193,7 @@ Adjust the Java installation path if necessary.
 | Optimistic locking | PASS |
 | Database consistency | PASS |
 | Automated three-thread DAO concurrency test | PASS |
-| Four-computer distributed demonstration | PENDING |
+| Four-computer distributed demonstration | PASS |
 
 The automated concurrency test produced:
 
