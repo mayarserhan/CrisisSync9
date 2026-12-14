@@ -1,5 +1,8 @@
 package com.crisissync.server.control;
 
+import com.crisissync.server.dao.DatabaseConnection;
+
+import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -86,6 +89,18 @@ public class ServerMonitorControl {
 
     public synchronized List<String> getAuditLog() {
         return List.copyOf(auditLog);
+    }
+
+    /**
+     * Checks database health without blocking synchronized monitoring operations.
+     * Call from a background thread, not the JavaFX Application Thread.
+     */
+    public boolean isDatabaseConnected() {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return connection.isValid(2);
+        } catch (Exception exception) {
+            return false;
+        }
     }
 
     public synchronized long getConnectedCount() {
