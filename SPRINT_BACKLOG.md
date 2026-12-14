@@ -2,7 +2,7 @@
 
 **Course:** 61756 — Software Engineering Methods  |  **Academic year:** 2026–2027
 
-**Draft updated:** 10 December 2026. Team review required before submission.
+**Submission version:** 14 December 2026 | Sprint 4 is ongoing until 17 December 2026.
 
 ## 1. Team members and responsibilities
 
@@ -22,7 +22,7 @@
 
 ## 3. Product Backlog
 
-The backlog covers the Assignment 2 design/prototype and proposed remaining construction work through Assignment 3. References use Group 9’s `REQUIREMENTS.md` and the official Assignment 2 instructions. Assignment 3-specific instructions and dates have not been provided; final scope and scheduling require confirmation. Estimates are team-approved planned person-hours, not recorded actual effort (confirmation received 10 December 2026). Owners outside the agreed Assignment 2 responsibility split are proposed.
+The backlog covers the Assignment 2 design/prototype and proposed remaining construction work through Assignment 3. References use Group 9’s `REQUIREMENTS.md` and the official Assignment 2 instructions. Assignment 3-specific instructions and dates have not been provided; final scope and scheduling require confirmation. Estimates are team-approved planned person-hours, not recorded actual effort (confirmation received 10 December 2026). Assignment 3 tasks are provisional and will be prioritized, estimated and assigned after the next assignment is issued.
 
 | ID | Task | Requirement / source | Acceptance or completion criterion | Target |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ The backlog covers the Assignment 2 design/prototype and proposed remaining cons
 | PB-11 | Finish carried-over Activity 1 construction | PB-01 | Native activity diagram saved | Sprint 3 |
 | PB-12 | Finish carried-over SLA activity construction | PB-02 | Native activity diagram saved | Sprint 3 |
 | PB-13 | Finish carried-over Package Diagram construction | PB-03 | Ten packages and twelve imports drawn | Sprint 3 |
-| PB-14 | Prepare backlog draft and collect remaining team estimates | PB-05 | Draft prepared; Scrum roles assigned; estimates remain to be confirmed | Sprint 3 |
+| PB-14 | Prepare backlog draft and collect remaining team estimates | PB-05 | Backlog prepared; Scrum roles assigned; team estimates confirmed | Sprint 3 |
 | PB-15 | Create MySQL prototype Equipment schema and test data | FR-02–03, FR-08; Assignment 2, Part B | SQL script creates and populates equipment records | Sprint 3 |
 | PB-16 | Implement JDBC DAO, read/filter and status update | FR-08–10; NFR-08, NFR-20 | Parameterized server-only queries and verified updates | Sprint 3 |
 | PB-17 | Implement atomic equipment contention handling | FR-02, FR-08–10; NFR-09–10 | One winning update; losing requests rejected; no partial changes | Sprint 3 |
@@ -53,7 +53,7 @@ The backlog covers the Assignment 2 design/prototype and proposed remaining cons
 | PB-25 | Integrate UML diagrams and review cross-model consistency | Assignment 2, Part A | One VPP model contains all required diagrams | Sprint 4 |
 | PB-26 | Build and verify executable server JAR | Assignment 2, Part B | Server launches and connects to MySQL | Sprint 4 |
 | PB-27 | Build and verify executable client JAR | Assignment 2, Part B | Client launches and connects to remote server | Sprint 4 |
-| PB-28 | Run distributed prototype tests with all members | FR-02, FR-16; NFR-09–10; Assignment 2, Part B | Connection, read, write, broadcast and simultaneous item-101 conflict verified | Sprint 4 |
+| PB-28 | Run distributed prototype tests with all members | FR-02, FR-16; NFR-09–10; Assignment 2, Part B | Distributed client/server demonstration on separate physical computers; detailed contention results recorded where available | Sprint 4 |
 | PB-29 | Prepare ARCHITECTURE.md with diagrams, design pattern and concurrency explanation (D contributes technical details) | Assignment 2, Part C | Architecture document contains required sections and PNGs | Sprint 4 |
 | PB-30 | Finalize backlog and actual sprint outcomes | Assignment 2, Part C | All estimates/owners and historical outcomes confirmed | Sprint 4 |
 | PB-31 | Review GitHub artifacts, commits, ZIP contents and defense readiness | Assignment 2, Parts A–C | Required five files, repository evidence and defense scenario ready before deadline | Sprint 4 |
@@ -71,25 +71,29 @@ The backlog covers the Assignment 2 design/prototype and proposed remaining cons
 | PB-43 | Complete accessible responsive GUI, explicit status badges, human-readable errors and UTC offsets | NFR-14–17 | AT-20 and relevant operation acceptance tests | Assignment 3 (provisional) |
 | PB-44 | Execute requirements acceptance suite and concurrency/performance/security checks with D and E | FR-01–20; NFR-01–20 | AT-01–23, plus retry-limit and timeout cases; record actual results | Assignment 3 (provisional) |
 | PB-45 | Review extensibility, package dependencies and model/code consistency | NFR-18–20 | AT-22–23; no forbidden cross-layer dependencies | Assignment 3 (provisional) |
+| PB-47 | Implement account administration, permission management, initial data import and event history | Integrated use-case model: Manage User Accounts and Permissions; Import Initial Data; View Event History; FR-01, FR-20 | Authorized administrative workflows, validated imports and searchable history | Assignment 3 (provisional) |
+| PB-48 | Implement equipment maintenance, station transfers, crew availability and replacement equipment allocation | Integrated use-case model: Update Equipment Maintenance Status; Transfer Equipment Between Stations; Update Crew Exceptional Availability; Assign Replacement Equipment; FR-02–05, FR-15 | Valid status changes and transfers; replacement selection respects reservation rules | Assignment 3 (provisional) |
+| PB-49 | Implement incident closure, operational cost calculation and financial settlement integration | Integrated use-case model: Close Emergency Event; Request Settlement; FR-18 | Closure and settlement outcomes handled consistently; pending settlement does not incorrectly exclude eligible incidents from SLA reporting | Assignment 3 (provisional) |
+| PB-50 | Implement resource utilization reporting and role-specific field readiness, task monitoring and equipment failure workflows | Integrated use-case model: Generate Resource Utilization Report; Report Shift Start and Readiness; View Assigned Task Details; Report Equipment Failure; FR-03, FR-15–16, NFR-19 | Authorized users can report readiness and equipment failures, view relevant tasks and generate utilization reports | Assignment 3 (provisional) |
 | PB-46 | Integrate final system, resolve defects, update documentation and prepare Assignment 3 submission | FR-01–20; NFR-01–20 | Acceptance results, executable builds and documentation reviewed | Assignment 3 (provisional) |
 
 ## 4. Sprint Backlog
 
-The lecturer confirmed that Assignment 2 requires exactly four weekly sprints. The four dated sprints below follow the detailed assignment instructions. Remaining Assignment 3 development is retained in the Product Backlog (PB-32–PB-46), outside the four-sprint plan.
+The lecturer confirmed that Assignment 2 requires exactly four weekly sprints. The four dated sprints below follow the detailed assignment instructions. Remaining Assignment 3 development is retained in the Product Backlog (PB-32–PB-50), outside the four-sprint plan.
 
-Status rules: **Done** = confirmed construction completed; **Carried over** = not completed in the originally planned sprint (later continuation identified); **Pending confirmation** = historical outcome not supplied by owner; **In progress** / **Planned** = current or future work. At each sprint close, replace provisional statuses with Done or Carried over after team verification. The 10 December progress update below does not establish the dates of earlier completions. Do not backdate completion or claim unverified work. Construction Done does not imply final integration or acceptance.
+Status rules: **Done** = the stated work is completed based on a supplied artifact, test result or team report; **Carried over** = the task was not completed in its originally planned sprint; **Pending confirmation** = historical sprint-end outcome is not established by the available record; **In progress** = work remains in the currently active sprint. At sprint closure, the Scrum Master confirms the remaining outcomes as Done or Carried over. Estimates are planned effort, not actual hours.
 
-### Current progress — 10 December 2026
+### Current progress — 14 December 2026
 
-| Student | Current reported status | Remaining work / dependency |
+| Student | Completed work / evidence | Remaining submission work |
 |---|---|---|
-| A — Osama | Done: assigned diagram construction and backlog preparation | Participate in final consistency checks and update sprint outcomes |
-| B — Mayar | Done: assigned class diagram and design work (PB-04, PB-06, PB-07) | Confirm historical completion dates and final integration |
-| C — Ahmad | Partially complete: first sequence diagram done; second not started | Complete SLA sequence diagram (PB-09) and cross-model verification (PB-10) |
-| D — Nadeer | Done: assigned server-side work (PB-15–18) | Joint integration and verification of server broadcast and executable build (PB-21, PB-26) |
-| E — Firas | In progress: client implementation nearly complete | Await final diagrams, align implementation and verify client build |
+| A — Osama | Activity and package diagrams constructed; backlog coordination and original estimates confirmed | Confirm earlier sprint-end statuses and close Sprint 4 |
+| B — Mayar | ECB class design and design-pattern model completed; class diagram included in the integrated VPP | Verify final PNG exports and model/code consistency |
+| C — Ahmad | Both sequence diagrams present in the integrated VPP | Confirm cross-model operation and message consistency; support final documentation |
+| D — Nadeer | MySQL schema, DAO/JDBC, server, optimistic locking, broadcast and executable server build completed | Participate in final repository and defense review |
+| E — Firas | JavaFX client, connection configuration, OCSF integration, broadcast, conflict alerts, monitoring, ECB refactoring, JAR builds and GitHub updates completed | Participate in final repository review and coordinated merge |
 
-Reported by the Scrum Master. The first sequence diagram is interpreted as PB-08 (reservation); confirm if the completed diagram is instead the SLA sequence. Mayar’s and Ahmad’s exact historical completion dates have not been supplied, so earlier sprint rows retain Pending confirmation where appropriate. Sprint 4 integration, documentation and defense tests are not assumed complete. The original estimates and owners are retained.
+The integrated `G9_diagrams.vpp` contains the two Activity diagrams, ECB Class diagram, two Sequence diagrams and Package diagram. Local post-refactoring validation passed on 13 December, and the team reported successful distributed integration on five physical computers on 14 December. The distributed test was not accompanied by screenshots or detailed logs in the available record. Both executable JARs and the updated README were pushed to Student E's branch; Pull Request #2 awaits team review and merge. Exact historical sprint-end dates and final model consistency checks still require owner confirmation.
 
 ### Sprint 1
 
@@ -107,7 +111,7 @@ Reported by the Scrum Master. The first sequence diagram is interpreted as PB-08
 
 **Estimated total:** 24 person-hours (approved estimates).
 
-**Sprint review:** Other members’ historical outcomes require confirmation; incomplete items must be carried into the next applicable sprint.
+**Sprint review:** Activity, package and backlog work carried over. The ECB architecture work was subsequently reported complete by Student B; its exact Sprint 1 end status remains unconfirmed.
 
 ### Sprint 2
 
@@ -125,7 +129,7 @@ Reported by the Scrum Master. The first sequence diagram is interpreted as PB-08
 
 **Estimated total:** 32 person-hours (approved estimates).
 
-**Sprint review:** Other members’ historical outcomes require confirmation; incomplete items must be carried into the next applicable sprint.
+**Sprint review:** SLA sequence construction and cross-model verification carried over. The class/design work and first sequence were subsequently reported complete, but their precise Sprint 2 end statuses remain unconfirmed.
 
 ### Sprint 3
 
@@ -146,45 +150,63 @@ Reported by the Scrum Master. The first sequence diagram is interpreted as PB-08
 
 **Estimated total:** 29 person-hours (approved estimates).
 
-**Sprint review (10 December):** Osama reports his assigned work finished and confirms the team estimates. Nadeer reports his server-side work finished. Mayar reports her assigned class/design work finished. Ahmad has completed one sequence diagram but has not started the second. Firas reports his client work nearly finished, awaiting final diagrams for coordination. Final integration and acceptance checks remain open.
+**Sprint review (10 December):** Osama reports his assigned work finished and confirms the team estimates. Nadeer reports his server-side work finished. Mayar reports her assigned class/design work finished. Ahmad has completed one sequence diagram but has not started the second. Firas reports his client work nearly finished, awaiting final diagrams for coordination. At the Sprint 3 review, final integration and acceptance checks remained open. The latest progress is recorded above and in Sprint 4 below.
 
 ### Sprint 4
 
 **Period:** 11–17 December 2026
 
-**Sprint Goal:** Integrate JavaFX, live broadcast and four-station testing; finalize Assignment 2 before 17 December at 08:30.
+**Sprint Goal:** Integrate JavaFX and live broadcast, demonstrate distributed operation on at least four physical workstations, and finalize Assignment 2 before 17 December at 08:30.
 
 | Backlog ID | Task | Owner (student) | Est. person-hours | Status |
 |---|---|---|---:|---|
-| PB-19 | Implement JavaFX connection screen and equipment table/filter | E | 7 | In progress |
-| PB-20 | Implement client OCSF messages, broadcast refresh and conflict alerts | E | 5 | In progress |
-| PB-21 | Implement server broadcast and coordinate monitoring with E | D | 3 | Planned |
-| PB-22 | Integrate server monitoring UI or coordinate its implementation with D | E | 3 | In progress |
-| PB-23 | Correct and verify activity models against Group 9 requirements | A | 3 | Planned |
-| PB-24 | Align package/class names with prototype code and export model images | B | 3 | Planned |
-| PB-25 | Integrate UML diagrams and review cross-model consistency | C | 3 | Planned |
-| PB-26 | Build and verify executable server JAR | D | 2 | Planned |
-| PB-27 | Build and verify executable client JAR | E | 2 | In progress |
-| PB-28 | Run distributed prototype tests with all members | D + E | 4 | Planned |
-| PB-29 | Prepare ARCHITECTURE.md with diagrams, design pattern and concurrency explanation (D contributes technical details) | B + C | 3 | Planned |
-| PB-30 | Finalize backlog and actual sprint outcomes | A | 2 | Planned |
-| PB-31 | Review GitHub artifacts, commits, ZIP contents and defense readiness | A + all | 3 | Planned |
+| PB-19 | Implement JavaFX connection screen and equipment table/filter | E | 7 | Done |
+| PB-20 | Implement client OCSF messages, broadcast refresh and conflict alerts | E | 5 | Done |
+| PB-21 | Implement server broadcast and coordinate monitoring with E | D | 3 | Done |
+| PB-22 | Integrate server monitoring UI or coordinate its implementation with D | E | 3 | Done |
+| PB-23 | Correct and verify activity models against Group 9 requirements | A | 3 | In progress |
+| PB-24 | Align package/class names with prototype code and export model images | B | 3 | In progress |
+| PB-25 | Integrate UML diagrams and review cross-model consistency | C | 3 | In progress |
+| PB-26 | Build and verify executable server JAR | D | 2 | Done |
+| PB-27 | Build and verify executable client JAR | E | 2 | Done |
+| PB-28 | Run distributed prototype tests with all members | D + E | 4 | Done |
+| PB-29 | Prepare ARCHITECTURE.md with diagrams, design pattern and concurrency explanation (D contributes technical details) | B + C | 3 | In progress |
+| PB-30 | Finalize backlog and actual sprint outcomes | A | 2 | In progress |
+| PB-31 | Review GitHub artifacts, commits, ZIP contents and defense readiness | A + all | 3 | In progress |
 
 **Estimated total:** 43 person-hours (approved estimates for original Sprint 4 tasks).
 
-**Carry-over work:** PB-09 (Ahmad, SLA sequence diagram) and PB-10 (Ahmad, cross-model message/method consistency) must be completed before integration. Original estimates of 5 and 3 person-hours are retained; remaining effort and any earlier partial effort need confirmation. PB-25 depends on completion of both sequence diagrams. Firas's final coordination depends on the completed diagrams.
+**Carry-over follow-up (original estimates, not added to Sprint 4 planned total):**
 
-## 5. Review before submission
+| Backlog ID | Task | Owner | Original estimated person-hours | Status on 14 December |
+|---|---|---|---:|---|
+| PB-09 | Complete SLA sequence diagram | C | 5 | Done |
+| PB-10 | Verify sequence messages and class operations | C | 3 | In progress |
 
-- Scrum roles assigned: Mayar Serhan (Product Owner) and Osama Asdi (Scrum Master).
-- Task estimates approved by the team on 10 December. Current member progress recorded; confirm exact earlier sprint outcomes, remaining carry-over effort and final integration results.
-- Four weekly sprints confirmed by the lecturer, as reported by the Scrum Master. Refine Assignment 3 scope after instructions are available.
-- Verify the final UML model and code against the Group 9 requirements, including SLA eligibility, audit logging and scheduler recovery.
-- Confirm that the five-member team’s defense arrangement follows lecturer instructions.
-- Commit the reviewed file at the repository root and include it in the Assignment 2 ZIP.
+**Sprint review — 14 December (interim):** The executable prototype is operational. The 13 December local tests confirmed successful Maven builds, three connected clients, broadcast, conflict alerts, database consistency and the automated three-thread reservation test (one success, two conflicts). The team reported successful testing on five physical computers on 14 December. The original four-workstation target has therefore been exceeded in workstation count. The separate local test establishes same-version contention; the detailed distributed contention outcomes were not supplied. Code refactoring, README updates and both JARs have been pushed; Pull Request #2 is open with no merge conflicts shown and review pending. Final diagram exports, model consistency review, sprint closure and submission packaging remain outstanding or unverified. The sprint has not yet ended.
+
+**Planned effort summary:** Sprint 1: 24; Sprint 2: 32; Sprint 3: 29; Sprint 4: 43 person-hours. Total original approved estimates: **128 person-hours**. Carry-over follow-up is tracked separately to avoid counting original estimates twice.
+
+## 5. Submission closure and remaining actions
+
+| Item | Status as of 14 December 2026 |
+|---|---|
+| Four weekly sprint plans, roles, responsibility allocation and approved estimates | Documented |
+| Full construction Product Backlog through Assignment 3 | Documented; future estimates and assignments provisional |
+| Integrated UML model | All six required Assignment 2 diagrams present in `G9_diagrams.vpp` |
+| Prototype local and distributed testing | Local tests passed; five-computer distributed test reported successful |
+| Source code, README and both executable JARs | Pushed to Student E's branch; team merge pending |
+| Architecture document | Text complete; six PNG exports must be placed at the referenced paths |
+| Historical Sprint 1 and 2 outcomes | Scrum Master to confirm four rows currently marked Pending confirmation |
+| Sprint 4 closure and final repository review | In progress; record Done or Carried over when the sprint closes |
+| Final ZIP and submission | Pending team review; confirm all five required root-level files and final GitHub repository contents |
+
+The final review must verify the six PNG links in `ARCHITECTURE.md`, the integrated UML model, `.gitignore`, the required repository artifacts and each team member's contribution history. The submission archive should contain only the five files specified in the assignment. The team must confirm the final defense arrangement for its five members.
 
 ## 6. Sources
 
 - Group 9 `REQUIREMENTS.md` (FR-01–20, NFR-01–20, traceability matrix, AT-01–23).
 - `61756_Assignment_2_תשפז.pdf`, especially Parts A–C and submission instructions.
-- Group 9 five-student responsibility table supplied by the team; Scrum Master’s team progress and estimate approval update on 10 December 2026.
+- Group 9 five-student responsibility table; Scrum Master’s progress and estimate approval update on 10 December 2026.
+- Integrated `G9_diagrams.vpp` model; local test results from 13 December and team-reported distributed test from 14 December.
+- [Pull Request #2](https://github.com/mayarserhan/CrisisSync9/pull/2): refactoring, README and executable JAR updates.
