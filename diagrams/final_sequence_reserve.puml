@@ -1,0 +1,268 @@
+@startuml
+actor "Dispatcher A" as p_Dispatcher_A
+boundary "dispatcherUI_A : DispatcherUI" as p_dispatcherUI_A_DispatcherUI
+control "clientControl_A : ClientControl" as p_clientControl_A_ClientControl
+participant "client_A : CrisisSyncClient" as p_client_A_CrisisSyncClient
+actor "Dispatcher B" as p_Dispatcher_B
+boundary "dispatcherUI_B : DispatcherUI" as p_dispatcherUI_B_DispatcherUI
+boundary "incidentStatusUI_B : IncidentStatusUI" as p_incidentStatusUI_B_IncidentStatusUI
+actor "Field Commander" as p_Field_Commander
+boundary "fieldCommanderUI : FieldCommanderUI" as p_fieldCommanderUI_FieldCommanderUI
+control "clientControl_FC : ClientControl" as p_clientControl_FC_ClientControl
+participant "client_FC : CrisisSyncClient" as p_client_FC_CrisisSyncClient
+participant "server : CrisisSyncServer" as p_server_CrisisSyncServer
+control "reservationControl_A : ResourceReservationControl" as p_reservationControl_A_ResourceReservationControl
+control "reservationControl_B" as p_reservationControl_B
+control "dispatcherControl : DispatcherControl" as p_dispatcherControl_DispatcherControl
+control "incidentCancellationControl : IncidentCancellationControl" as p_incidentCancellationControl_IncidentCancellationControl
+control "fieldCommanderControl : FieldCommanderControl" as p_fieldCommanderControl_FieldCommanderControl
+control "taskCompletionControl : TaskCompletionControl" as p_taskCompletionControl_TaskCompletionControl
+control "liveStatusControl : LiveStatusControl" as p_liveStatusControl_LiveStatusControl
+participant "db : DBController" as p_db_DBController
+participant "db_B : DBController" as p_db_B_DBController
+entity "task_A : Task" as p_task_A_Task
+entity "task_B : Task" as p_task_B_Task
+entity "dependentTask : Task" as p_dependentTask_Task
+participant "connectedClient : CrisisSyncClient" as p_connectedClient_CrisisSyncClient
+entity "reservation : ResourceReservation" as p_reservation_ResourceReservation
+alt Successful reservation
+  p_Dispatcher_A -> p_dispatcherUI_A_DispatcherUI : 1: reserveResourcesManually()
+  p_dispatcherUI_A_DispatcherUI -> p_clientControl_A_ClientControl : 2: sendRequest(request: Request)
+  p_clientControl_A_ClientControl -> p_client_A_CrisisSyncClient : 3: sendRequest(request: Request)
+  note right of p_server_CrisisSyncServer : Authorize Dispatcher A. The request contains the task ID\nand selected resource IDs from the live incident status screen.
+  p_client_A_CrisisSyncClient -> p_server_CrisisSyncServer : 4: handleRequest(request: Request)
+  p_server_CrisisSyncServer -> p_reservationControl_A_ResourceReservationControl : 5: reserveResourcesManually()
+  note right of p_reservationControl_A_ResourceReservationControl : Reject a blocked task or invalid Field Commander count\nbefore locking resources. Recheck eligibility under SQL locks.
+  p_reservationControl_A_ResourceReservationControl -> p_reservationControl_A_ResourceReservationControl : 6: reservePackageAtomically()
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 7: beginTransaction()
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 8: lockTask(id)
+  p_db_DBController --> p_reservationControl_A_ResourceReservationControl : 9: locked Task A
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 10: lockResources(ids)
+  p_db_DBController --> p_reservationControl_A_ResourceReservationControl : 11: locked resource rows
+  group Verify and commit the full package for A [seq]
+    p_reservationControl_A_ResourceReservationControl -> p_task_A_Task : 12: canReserveResources()
+    p_task_A_Task --> p_reservationControl_A_ResourceReservationControl : 13: true (Ready; prerequisites Completed)
+    p_reservationControl_A_ResourceReservationControl -> p_reservationControl_A_ResourceReservationControl : 14: validateExactlyOneFieldCommander()
+    p_reservationControl_A_ResourceReservationControl -> p_reservationControl_A_ResourceReservationControl : 15: verifyAllResourcesAvailable()
+    note left of p_reservationControl_B : The selection meets the task's requirements and includes\nexactly one Field Commander. Every locked resource is Available;\nunavailable personnel and faulty equipment are ineligible.
+    loop For each requested resource
+      create p_reservation_ResourceReservation
+      p_reservationControl_A_ResourceReservationControl -> p_reservation_ResourceReservation : 16: <<create>>
+      p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 17: insertObject(entity)
+      note right of p_db_DBController : Save the task and resource link with reservedAt; persist Reserved for Task.
+      p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 18: updateObject(entity)
+    end
+    p_reservationControl_A_ResourceReservationControl -> p_task_A_Task : 19: markActive()
+    p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 20: updateObject(entity)
+    loop For each task or resource status change
+      p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 21: appendAuditEntry()
+    end
+    note right of p_db_DBController : Append-only audit: action, server UTC timestamp, authenticated Dispatcher ID.
+    p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 22: commitTransaction()
+    p_db_DBController --> p_reservationControl_A_ResourceReservationControl : 23: commit completed
+  end
+  p_reservationControl_A_ResourceReservationControl --> p_server_CrisisSyncServer : 24: return after commit
+  note right of p_server_CrisisSyncServer : Send the committed Active task and its newly reserved resources.
+  p_server_CrisisSyncServer -> p_server_CrisisSyncServer : 25: pushUpdate(update: Response)
+  p_server_CrisisSyncServer -> p_server_CrisisSyncServer : 26: sendToAllClients(update)
+  loop For each connected client
+    p_server_CrisisSyncServer -> p_connectedClient_CrisisSyncClient : 27: receiveUpdate(update: Response)
+  end
+  p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 28: success response with committed task and resource states
+  p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 29: handleResponse(response: Response)
+  p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 30: reservation result
+  p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 31: Reservation confirmed
+else Concurrent reservation conflict
+  note right of p_reservationControl_A_ResourceReservationControl : A and B reserve packages for different Ready tasks.\nBoth packages contain the same resource.
+  p_Dispatcher_A -> p_dispatcherUI_A_DispatcherUI : 32: reserveResourcesManually()
+  p_dispatcherUI_A_DispatcherUI -> p_clientControl_A_ClientControl : 33: sendRequest(request: Request)
+  p_clientControl_A_ClientControl -> p_client_A_CrisisSyncClient : 34: sendRequest(request: Request)
+  note right of p_server_CrisisSyncServer : Authorize each request using its own authenticated Dispatcher session.
+  p_client_A_CrisisSyncClient -> p_server_CrisisSyncServer : 35: handleRequest(request: Request)
+  p_server_CrisisSyncServer -> p_reservationControl_A_ResourceReservationControl : 36: reserveResourcesManually()
+  p_reservationControl_A_ResourceReservationControl -> p_reservationControl_A_ResourceReservationControl : 37: reservePackageAtomically()
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 38: beginTransaction()
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 39: lockTask(id)
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 40: lockResources(ids)
+  p_db_DBController --> p_reservationControl_A_ResourceReservationControl : 41: package rows locked, including the shared resource
+  p_Dispatcher_B -> p_dispatcherUI_B_DispatcherUI : 42: reserveResourcesManually()
+  note right of p_dispatcherUI_B_DispatcherUI : B's OCSF client and controller forwarding are summarized.
+  p_dispatcherUI_B_DispatcherUI -> p_server_CrisisSyncServer : 43: handleRequest(request: Request)
+  p_server_CrisisSyncServer -> p_reservationControl_B : 44: reserveResourcesManually()
+  p_reservationControl_B -> p_reservationControl_B : 45: reservePackageAtomically()
+  p_reservationControl_B -> p_db_B_DBController : 46: beginTransaction()
+  note right of p_db_DBController : Same SQL database, separate transactions and lock ownership.
+  p_reservationControl_B -> p_db_B_DBController : 47: lockTask(id)
+  p_reservationControl_B -> p_db_B_DBController : 48: lockResources(ids)
+  note right of p_db_B_DBController : B waits for the shared row lock held by A.
+  p_reservationControl_A_ResourceReservationControl -> p_db_DBController : 49: commitTransaction()
+  p_db_DBController --> p_reservationControl_A_ResourceReservationControl : 50: commit completed
+  p_reservationControl_A_ResourceReservationControl --> p_server_CrisisSyncServer : 51: return after commit
+  note right : A reuses the successful reservation steps: recheck the locked resources, reserve the full package, mark Task A Active, and write the audit entries.
+  p_db_B_DBController --> p_reservationControl_B : 52: shared row lock acquired after A commits
+  note right of p_server_CrisisSyncServer : Send A's committed task and resource changes to all connected clients.
+  p_server_CrisisSyncServer -> p_server_CrisisSyncServer : 53: pushUpdate(update: Response)
+  p_server_CrisisSyncServer -> p_server_CrisisSyncServer : 54: sendToAllClients(update)
+  loop For each connected client
+    p_server_CrisisSyncServer -> p_connectedClient_CrisisSyncClient : 55: receiveUpdate(update: Response)
+  end
+  p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 56: success response
+  p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 57: handleResponse(response: Response)
+  p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 58: reservation result
+  p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 59: Reservation confirmed
+  p_reservationControl_B -> p_task_B_Task : 60: canReserveResources()
+  p_task_B_Task --> p_reservationControl_B : 61: true (Ready)
+  p_reservationControl_B -> p_reservationControl_B : 62: verifyAllResourcesAvailable()
+  note right of p_reservationControl_B : The shared resource now has status Reserved for Task\nand belongs to Task A. B writes no part of its package.
+  p_reservationControl_B -> p_db_B_DBController : 63: rollbackTransaction()
+  p_db_B_DBController --> p_reservationControl_B : 64: rollback complete
+  p_reservationControl_B -> p_db_B_DBController : 65: getObject(type, id)
+  p_db_B_DBController --> p_reservationControl_B : 66: current Task B state (Ready)
+  p_reservationControl_B -> p_db_B_DBController : 67: readCurrentResourceStatus()
+  p_db_B_DBController --> p_reservationControl_B : 68: shared resource ID and current reservation status
+  p_reservationControl_B --> p_server_CrisisSyncServer : 69: return after rollback and state refresh
+  p_server_CrisisSyncServer --> p_dispatcherUI_B_DispatcherUI : 70: conflict with resource ID, Task B Ready, shared resource Reserved for Task
+  p_dispatcherUI_B_DispatcherUI -> p_incidentStatusUI_B_IncidentStatusUI : 71: applyServerStatusUpdate()
+  p_dispatcherUI_B_DispatcherUI -> p_incidentStatusUI_B_IncidentStatusUI : 72: displayReservationFailure()
+  p_incidentStatusUI_B_IncidentStatusUI --> p_Dispatcher_B : 73: Conflicting resource shown and current state displayed
+  note right of p_reservationControl_B : Manual reservation failure variants use the same rollback and refresh:\nlock-wait timeout, a task no longer Ready, or a resource no longer Available.\nThe reply carries the corresponding reason and current committed state.
+else Task cancellation
+  p_Dispatcher_A -> p_dispatcherUI_A_DispatcherUI : 74: cancelTask()
+  p_dispatcherUI_A_DispatcherUI -> p_clientControl_A_ClientControl : 75: sendRequest(request: Request)
+  p_clientControl_A_ClientControl -> p_client_A_CrisisSyncClient : 76: sendRequest(request: Request)
+  p_client_A_CrisisSyncClient -> p_server_CrisisSyncServer : 77: handleRequest(request: Request)
+  note right of p_server_CrisisSyncServer : Authorize the Dispatcher and identify the selected task in the open incident.
+  p_server_CrisisSyncServer -> p_dispatcherControl_DispatcherControl : 78: cancelTask()
+  p_dispatcherControl_DispatcherControl -> p_task_A_Task : 79: isFinal()
+  alt Selected task already final
+    p_dispatcherControl_DispatcherControl --> p_server_CrisisSyncServer : 80: return after rejecting the request
+    p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 81: failure response with current task status
+    p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 82: handleResponse(response: Response)
+    p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 83: rejection reason
+    p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 84: Task is already final
+  else Selected task is non-final
+    p_dispatcherControl_DispatcherControl -> p_dispatcherControl_DispatcherControl : 85: countAffectedTasksBeforeCancellation()
+    opt One or more unfinished dependents
+      p_dispatcherControl_DispatcherControl --> p_server_CrisisSyncServer : 86: return after calculating the affected count
+      p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 87: cancellation impact
+      p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 88: handleResponse(response: Response)
+      p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 89: affected count
+      p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 90: Show count and ask for confirmation
+      opt Dispatcher approves the cascade
+        p_Dispatcher_A -> p_dispatcherUI_A_DispatcherUI : 91: confirmTaskCancellation()
+        p_dispatcherUI_A_DispatcherUI -> p_clientControl_A_ClientControl : 92: sendRequest(request: Request)
+        p_clientControl_A_ClientControl -> p_client_A_CrisisSyncClient : 93: sendRequest(request: Request)
+        p_client_A_CrisisSyncClient -> p_server_CrisisSyncServer : 94: handleRequest(request: Request)
+        p_server_CrisisSyncServer -> p_dispatcherControl_DispatcherControl : 95: confirmTaskCancellation()
+      end
+    end
+    opt No affected dependents or cascade approved
+      p_dispatcherControl_DispatcherControl -> p_db_DBController : 96: beginTransaction()
+      p_dispatcherControl_DispatcherControl -> p_db_DBController : 97: lockTask(id)
+      p_dispatcherControl_DispatcherControl -> p_task_A_Task : 98: isFinal()
+      p_dispatcherControl_DispatcherControl -> p_dispatcherControl_DispatcherControl : 99: countAffectedTasksBeforeCancellation()
+      loop For each candidate dependent in the cancellation scope
+        p_dispatcherControl_DispatcherControl -> p_db_DBController : 100: lockTask(id)
+      end
+      alt Task is non-final and affected dependents match the approved scope
+        p_dispatcherControl_DispatcherControl -> p_task_A_Task : 101: markCancelled()
+        p_dispatcherControl_DispatcherControl -> p_db_DBController : 102: updateObject(entity)
+        loop For each locked direct or indirect dependent
+          p_dispatcherControl_DispatcherControl -> p_dependentTask_Task : 103: isFinal()
+          opt Dependent is still non-final
+            p_dispatcherControl_DispatcherControl -> p_dependentTask_Task : 104: markCancelled()
+            p_dispatcherControl_DispatcherControl -> p_db_DBController : 105: updateObject(entity)
+          end
+        end
+        note left of p_fieldCommanderControl_FieldCommanderControl : Release reservations for the tasks just cancelled.\nReserved resources become Available; faulty equipment retains its status.
+        p_dispatcherControl_DispatcherControl -> p_incidentCancellationControl_IncidentCancellationControl : 106: releaseCancelledTaskResources()
+        loop For each released reservation
+          note right of p_db_DBController : Save the reservation release time.
+          p_incidentCancellationControl_IncidentCancellationControl -> p_db_DBController : 107: updateObject(entity)
+          opt Resource status changes
+            p_incidentCancellationControl_IncidentCancellationControl -> p_db_DBController : 108: updateObject(entity)
+          end
+        end
+        loop For each task or resource status change
+          p_dispatcherControl_DispatcherControl -> p_db_DBController : 109: appendAuditEntry()
+        end
+        note right of p_db_DBController : Audit entries use server UTC and the Dispatcher ID.
+        p_dispatcherControl_DispatcherControl -> p_db_DBController : 110: commitTransaction()
+        p_db_DBController --> p_dispatcherControl_DispatcherControl : 111: commit completed
+        p_dispatcherControl_DispatcherControl -> p_liveStatusControl_LiveStatusControl : 112: publishToRelevantClients()
+        p_liveStatusControl_LiveStatusControl -> p_server_CrisisSyncServer : 113: pushUpdate(update: Response)
+        loop For each relevant connected client
+          p_server_CrisisSyncServer -> p_connectedClient_CrisisSyncClient : 114: receiveUpdate(update: Response)
+        end
+        p_dispatcherControl_DispatcherControl --> p_server_CrisisSyncServer : 115: return after commit
+        p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 116: success response
+        p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 117: handleResponse(response: Response)
+        p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 118: cancellation result
+        p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 119: Cancellation confirmed
+      else Task became final or the approved scope changed
+        p_dispatcherControl_DispatcherControl -> p_db_DBController : 120: rollbackTransaction()
+        p_dispatcherControl_DispatcherControl --> p_server_CrisisSyncServer : 121: return after rollback
+        p_server_CrisisSyncServer --> p_client_A_CrisisSyncClient : 122: failure response with current cancellation state
+        p_client_A_CrisisSyncClient -> p_clientControl_A_ClientControl : 123: handleResponse(response: Response)
+        p_clientControl_A_ClientControl --> p_dispatcherUI_A_DispatcherUI : 124: rejection reason
+        p_dispatcherUI_A_DispatcherUI --> p_Dispatcher_A : 125: Cancellation could not be applied
+        note right of p_dispatcherUI_A_DispatcherUI : If the Dispatcher declines the cascade, no task or resource state changes.
+      end
+    end
+  end
+else Task completion
+  p_Field_Commander -> p_fieldCommanderUI_FieldCommanderUI : 126: reportTaskCompletion()
+  p_fieldCommanderUI_FieldCommanderUI -> p_clientControl_FC_ClientControl : 127: sendRequest(request: Request)
+  p_clientControl_FC_ClientControl -> p_client_FC_CrisisSyncClient : 128: sendRequest(request: Request)
+  p_client_FC_CrisisSyncClient -> p_server_CrisisSyncServer : 129: handleRequest(request: Request)
+  note right of p_server_CrisisSyncServer : Authorize the Field Commander role and identify the requested task.
+  p_server_CrisisSyncServer -> p_fieldCommanderControl_FieldCommanderControl : 130: reportTaskCompletion()
+  p_fieldCommanderControl_FieldCommanderControl -> p_taskCompletionControl_TaskCompletionControl : 131: completeTask()
+  p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 132: beginTransaction()
+  p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 133: lockTask(id)
+  p_db_DBController --> p_taskCompletionControl_TaskCompletionControl : 134: locked Task A
+  alt Task is Active and the caller is its assigned Field Commander
+    p_taskCompletionControl_TaskCompletionControl -> p_task_A_Task : 135: markCompleted()
+    p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 136: updateObject(entity)
+    p_taskCompletionControl_TaskCompletionControl -> p_taskCompletionControl_TaskCompletionControl : 137: releaseTaskResources()
+    loop For each released reservation
+      note right of p_db_DBController : Save the reservation release time.
+      p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 138: updateObject(entity)
+      opt Resource remains Reserved for Task
+        note right of p_db_DBController : Return the resource to Available. Faulty/In Maintenance equipment keeps its status.
+        p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 139: updateObject(entity)
+      end
+    end
+    p_taskCompletionControl_TaskCompletionControl -> p_taskCompletionControl_TaskCompletionControl : 140: activateReadyDependentTasks()
+    loop For each Blocked dependent task
+      p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 141: lockTask(id)
+      p_taskCompletionControl_TaskCompletionControl -> p_dependentTask_Task : 142: hasCompletedPrerequisites()
+      opt All prerequisites are Completed
+        p_taskCompletionControl_TaskCompletionControl -> p_dependentTask_Task : 143: markReady()
+        p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 144: updateObject(entity)
+      end
+    end
+    loop For each task or resource status change
+      p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 145: appendAuditEntry()
+    end
+    note right of p_db_DBController : Audit entries use server UTC and the assigned Field Commander's user ID.
+    p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 146: commitTransaction()
+    p_db_DBController --> p_taskCompletionControl_TaskCompletionControl : 147: commit completed
+    p_taskCompletionControl_TaskCompletionControl -> p_liveStatusControl_LiveStatusControl : 148: publishToRelevantClients()
+    p_liveStatusControl_LiveStatusControl -> p_server_CrisisSyncServer : 149: pushUpdate(update: Response)
+    loop For each relevant connected client
+      p_server_CrisisSyncServer -> p_connectedClient_CrisisSyncClient : 150: receiveUpdate(update: Response)
+    end
+    p_taskCompletionControl_TaskCompletionControl --> p_fieldCommanderControl_FieldCommanderControl : 151: return after commit
+    p_fieldCommanderControl_FieldCommanderControl --> p_server_CrisisSyncServer : 152: return
+  else Task is not Active or the caller is not its assigned Field Commander
+    p_taskCompletionControl_TaskCompletionControl -> p_db_DBController : 153: rollbackTransaction()
+    p_taskCompletionControl_TaskCompletionControl --> p_fieldCommanderControl_FieldCommanderControl : 154: return after rollback
+    p_fieldCommanderControl_FieldCommanderControl --> p_server_CrisisSyncServer : 155: return
+  end
+  p_server_CrisisSyncServer --> p_client_FC_CrisisSyncClient : 156: completion confirmation or rejection reason
+  p_client_FC_CrisisSyncClient -> p_clientControl_FC_ClientControl : 157: handleResponse(response: Response)
+  p_clientControl_FC_ClientControl --> p_fieldCommanderUI_FieldCommanderUI : 158: completion result or rejection reason
+  p_fieldCommanderUI_FieldCommanderUI --> p_Field_Commander : 159: Show result
+end
+@enduml
