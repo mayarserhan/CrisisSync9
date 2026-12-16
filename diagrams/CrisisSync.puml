@@ -1,0 +1,601 @@
+﻿@startuml CrisisSync
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam classBackgroundColor White
+skinparam packageBackgroundColor White
+hide empty members
+package "Entities" #D5FFD5 {
+  package "Incidents and Tasks" {
+  class "Task" as C1 <<entity>> {
+    -id : String
+    -name : String
+    -estimatedDuration : int
+    -status : TaskStatus
+    -startedAt : DateTime
+    -closedAt : DateTime
+    +canEditDependencies(): boolean
+    +canReserveResources(): boolean
+    +hasCompletedPrerequisites(): boolean
+    +markCancelled(): void
+    +isFinal(): boolean
+    +markReady(): void
+    +markActive(): void
+    +markCompleted(): void
+  }
+  class "Incident" as C2 <<entity>> {
+    -id : String
+    -name : String
+    -type : IncidentType
+    -location : String
+    -openedAt : DateTime
+    -cancelledAt : DateTime
+    -transactionToken : String
+    -settlementApproved : boolean
+    -closedAt : DateTime
+    -status : IncidentStatus
+    +allTasksFinal(): boolean
+    +markCancelled(): void
+    +markClosed(): void
+  }
+  class "ResourceRequirement" as C3 <<entity>> {
+    -personnelRole : PersonnelRole
+    -equipmentType : EquipmentType
+    -quantity : int
+    +isValid(): boolean
+  }
+  class "ConsumableUsage" as C65 <<entity>> {
+    -name : String
+    -quantity : double
+    -unitCost : double
+    +calculateCost(): double
+  }
+  class "SettlementResult" as C4 <<entity>> {
+    -approved : boolean
+    -transactionToken : String
+    +isApproved(): boolean
+  }
+  }
+  package "Resources" {
+  class "Equipment" as C5 <<entity>> {
+    -type : EquipmentType
+    -engineRatePerHour : double
+    +isOperational(): boolean
+  }
+  class "Resource" as C6 <<entity>> {
+    -id : String
+    -currentLocation : String
+    -status : ResourceStatus
+    +isAvailable(): boolean
+  }
+  class "ResourceReservation" as C7 <<entity>> {
+    -reservedAt : DateTime
+    -releasedAt : DateTime
+    +isActive(): boolean
+    +calculateDurationHours(): double
+  }
+  class "Personnel" as C8 <<entity>> {
+    -name : String
+    -role : PersonnelRole
+    -hourlyRate : double
+    +canPerformAssignedRole(): boolean
+  }
+  enum "ResourceStatus" as C9 <<entity>> {
+    AVAILABLE
+    RESERVED
+    IN_REPAIR
+    UNAVAILABLE
+  }
+  }
+  package "Users and Records" {
+  class "User" as C10 <<entity>> {
+    -username : String
+    -passwordHash : String
+    -role : UserRole
+    +getRole(): UserRole
+  }
+  class "AuditLog" as C11 <<entity>> {
+    -action : String
+    -timestamp : DateTime
+    -actorId : String
+    +recordAction(): void
+  }
+  class "ResourceUtilizationReport" as C12 <<entity>> {
+    -period : Date
+    -category : String
+    -utilizationPercent : double
+    +calculateUtilizationPercent(): double
+  }
+  class "SLAReport" as C13 <<entity>> {
+    -month : Date
+    -incidentType : IncidentType
+    -averageDurationHours : double
+    +meetsSLA(): boolean
+    +calculateAverageDuration(): double
+  }
+  }
+  enum "TaskStatus" as C59 <<entity>> {
+    BLOCKED
+    READY
+    ACTIVE
+    COMPLETED
+    CANCELLED
+  }
+  enum "UserRole" as C60 <<entity>> {
+    SYSTEM_ADMINISTRATOR
+    DISPATCHER
+    FIELD_COMMANDER
+    FIELD_CREW_MEMBER
+    LOGISTICS_RESOURCES_OFFICER
+  }
+  enum "PersonnelRole" as C61 <<entity>> {
+    PARAMEDIC
+    HEAVY_EQUIPMENT_OPERATOR
+    FIREFIGHTER
+    HAZARDOUS_MATERIALS_EXPERT
+    RESCUER
+    FIELD_COMMANDER
+  }
+  enum "EquipmentType" as C62 <<entity>> {
+    AMBULANCE
+    FIRE_TRUCK
+    BULLDOZER
+    DECONTAMINATION_TENT
+    GENERATOR
+  }
+  enum "IncidentType" as C63 <<entity>> {
+    BUILDING_COLLAPSE
+    FIRE
+    TRAFFIC_ACCIDENT
+    HAZARDOUS_MATERIAL_SPILL
+    NATURAL_DISASTER
+  }
+  enum "IncidentStatus" as C64 <<entity>> {
+    OPEN
+    CLOSED
+    CANCELLED
+  }
+}
+package "Controls" #C7FFFF {
+  package "Administration" {
+  class "UserManagementControl" as C16 <<control>> {
+    +manageAccountsAndPermissions(): void
+  }
+  class "IncidentHistoryControl" as C17 <<control>> {
+    +viewHistory(): void
+    +filterHistory(): void
+    +viewDetails(): void
+    +viewAuditTimeline(): void
+    +viewSettlementApproval(): void
+  }
+  class "ReportControl" as C18 <<control>> {
+    +generateMonthlyReports(): void
+    +viewReports(): void
+    +generateFor(month: Date): void
+    +checkAndRunMissedMonthlyReports(): void
+  }
+  class "ResourceUtilizationReportControl" as C19 <<control>> {
+    +generateReport(): void
+    +calculateMonthlyReservedPercentage(): void
+  }
+  class "SLAReportControl" as C20 <<control>> {
+    +generateReport(): void
+    +calculateAverageTimeToLastTaskClosure(): void
+  }
+  class "InitialDataLoader" as C21 <<control>> {
+    +loadInitialData(): void
+  }
+  class "AuthenticationControl" as C22 <<control>> {
+    -username(): String
+    -password(): String
+    +authenticate(): boolean
+  }
+  interface "ReportGenerator" as C23 <<control>> {
+    +generateReport(): void
+  }
+  }
+  package "IncidentAndTaskManagement" {
+  class "DispatcherControl" as C24 <<control>> {
+    +openIncident(): void
+    +buildTaskTree(): void
+    +checkForDependencyCycles(): boolean
+    +cancelTask(): void
+    +defineTask(): void
+    +editTaskPrerequisites(): void
+    +countAffectedTasksBeforeCancellation(): void
+    +confirmTaskCancellation(): void
+  }
+  class "TaskCompletionControl" as C25 <<control>> {
+    +completeTask(): void
+    +releaseTaskResources(): void
+    +activateReadyDependentTasks(): void
+  }
+  class "IncidentCancellationControl" as C26 <<control>> {
+    +cancelIncident(): void
+    +cancelNonFinalIncidentTasks(): void
+    +releaseCancelledTaskResources(): void
+  }
+  class "IncidentClosureControl" as C27 <<control>> {
+    +closeIncident(): void
+    +areAllTasksFinal(): boolean
+  }
+  class "CostCalculationControl" as C28 <<control>> {
+    +calculateOperationalCosts(): double
+  }
+  class "BillingControl" as C29 <<control>> {
+    +sendBillingRequest(): void
+    +recordSettlementApproval(token: String): void
+    +handleSettlementRejection(): void
+    +sendBillingRequest(cost: double): void
+  }
+  class "SettlementAdapter" as C30 <<control>> {
+    +submitSettlement(cost: double): String
+    +simulateRejection(): boolean
+  }
+  }
+  package "ResourceManagement" {
+  class "LogisticsControl" as C31 <<control>> {
+    +updateEquipmentMaintenanceStatus(): void
+    +updatePersonnelAvailability(): void
+    +transferToolsBetweenStations(): void
+  }
+  class "EquipmentFailureControl" as C32 <<control>> {
+    +markEquipmentFaulty(): void
+  }
+  }
+  package "ResourceReservation" {
+  class "ResourceReservationControl" as C33 <<control>> {
+    +reserveResourcesManually(): void
+    +allocateReplacementEquipment(): void
+    +reservePackageAtomically(): boolean
+    +verifyAllResourcesAvailable(): boolean
+    +validateExactlyOneFieldCommander(): void
+  }
+  class "NearestResourceCriterion" as C34 <<control>> {
+    +selectNearestAvailableResources(): List<Resource>
+  }
+  interface "AllocationStrategy" as C35 <<control>> {
+    +selectResourcePackage(): List<Resource>
+  }
+  class "AutomaticAllocationControl" as C36 <<control>> {
+    -maxAlternativeAttempts : int
+    +requestAutomaticAllocation(): void
+    +tryNextAvailableAlternative(): void
+  }
+  }
+  package "LiveStatus" {
+  class "LiveStatusControl" as C37 <<control>> {
+    +pushTaskStatusUpdate(): void
+    +pushResourceStatusUpdate(): void
+    +isTaskOverdue(): boolean
+    +highlightOverdueTask(): void
+    +publishToRelevantClients(): void
+    +calculateProgress(): double
+  }
+  }
+  package "FieldOperations" {
+  class "FieldCommanderControl" as C38 <<control>> {
+    +reportTaskCompletion(): void
+    +reportEquipmentFailure(): void
+    +listCommandedIncidents(): void
+    +listCommandedTasks(): void
+  }
+  class "FieldCrewControl" as C39 <<control>> {
+    +reportShiftStart(): void
+    +reportReadiness(): void
+    +viewAssignedTaskDetails(): void
+    +reportEquipmentFailure(): void
+  }
+  }
+}
+package "Boundaries" #FFFFC8 {
+  package "Administration <<boundary>>" {
+  class "SystemAdministratorUI" as C40 <<boundary>> {
+    +runDataLoadingModule(): void
+    +viewIncidentHistory(): void
+    +viewIncidentDetails(): void
+    +filterHistory(): void
+    +viewReports(): void
+    +generateForMonth(month: Date): void
+    +manageAccountsAndPermissions(): void
+    +displayResourceUtilizationChart(): void
+  }
+  }
+  package "IncidentDispatch <<boundary>>" {
+  class "DispatcherUI" as C41 <<boundary>> {
+    +openIncident(): void
+    +cancelIncident(): void
+    +buildTaskTree(): void
+    +reserveResourcesManually(): void
+    +requestAutomaticAllocation(): void
+    +monitorIncidentsInRealTime(): void
+    +cancelTask(): void
+    +confirmTaskCancellation(): void
+    +closeIncident(): void
+    +displaySettlementRejection(): void
+  }
+  }
+  package "ResourcesAndFieldOperations <<boundary>>" {
+  class "LogisticsResourcesOfficerUI" as C42 <<boundary>> {
+    +updateEquipmentMaintenanceStatus(): void
+    +updatePersonnelAvailability(): void
+    +transferToolsBetweenStations(): void
+  }
+  class "FieldCommanderUI" as C43 <<boundary>> {
+    +viewAssignedEvents(): void
+    +viewAssignedTasks(): void
+    +reportTaskCompletion(): void
+    +reportEquipmentFailure(): void
+    +closeAssignedTask(): void
+  }
+  class "FieldCrewMemberUI" as C44 <<boundary>> {
+    +reportShiftStart(): void
+    +reportReadiness(): void
+    +viewAssignedTaskDetails(): void
+    +reportEquipmentFailure(): void
+  }
+  }
+  package "IncidentMonitoring" {
+  class "IncidentStatusUI" as C45 <<boundary>> {
+    +displayReservationFailure(): void
+    +displayIncidentDetails(): void
+    +displayTaskProgress(): void
+    +displayElapsedIncidentTime(): void
+    +applyServerStatusUpdate(): void
+  }
+  class "TaskTreeUI" as C46 <<boundary>> {
+    +displayTaskTree(): void
+    +displayTaskDependencies(): void
+  }
+  class "TaskDetailsUI" as C47 <<boundary>> {
+    +displayTaskDetails(): void
+    +displayTaskState(): void
+    +displayAssignedCommander(): void
+    +displayReservedResources(): void
+    +displayElapsedVsEstimatedDuration(): void
+    +highlightOverdueTask(): void
+    +displayTaskName(): void
+  }
+  }
+  package "Authentication" {
+  class "LoginUI" as C48 <<boundary>> {
+    -username : String
+    -password : String
+    +login(): void
+  }
+  }
+}
+package "JavaFX" #FFE0C2 {
+class "CrisisSyncApplication" as C50 {
+  +start(primaryStage: Stage): void
+  +showInterfaceForRole(): void
+}
+}
+package "Database" #FFC3C3 {
+class "DBController" as C51 {
+  +insertObject(entity: Object): void
+  +getObject(type: Object, id: Object): Object
+  +updateObject(entity: Object): void
+  +deleteObject(entity: Object): void
+  +beginTransaction(): void
+  +commitTransaction(): void
+  +rollbackTransaction(): void
+  +lockResources(ids: Object): List
+  +lockTask(id: Object): Task
+  +mapEntityToRelationalRecord(): void
+  +appendAuditEntry(): void
+  +readCurrentResourceStatus(): void
+  +loadResourceReservationHistory(): void
+}
+class "TransactionManager" as C52 {
+  +commitTransaction(): void
+  +rollbackTransaction(): void
+  +beginTransaction(): void
+  +lockResource(): void
+  +lockTask(): void
+}
+class "JDBC" as C53 {
+  +connect(): Connection
+  +disconnect(): void
+  +executeQuery(): ResultSet
+  +executePreparedStatement(): int
+}
+}
+package "OCSF+" #C6C2FF {
+  package "Client" {
+  class "AbstractClient" as C54 {
+  }
+  }
+  package "Server" {
+  class "AbstractServer" as C55 {
+    +sendToAllClients(update: Object): void
+  }
+  }
+}
+package "Communication" #C6C2FF {
+  package "Client" {
+  class "ClientControl" as C56 {
+    +sendRequest(request: Request): void
+    +handleResponse(response: Response): void
+    +handleUpdate(update: Response): void
+  }
+  class "CrisisSyncClient" as C57 {
+    +sendRequest(request: Request): void
+    +receiveUpdate(update: Response): void
+    +reconnect(): void
+    +syncSnapshot(): void
+  }
+  }
+  package "Server" {
+  class "CrisisSyncServer" as C58 {
+    +handleRequest(request: Request): Response
+    +pushUpdate(update: Response): void
+  }
+  }
+}
+
+together {
+C1
+  }
+
+C1 "0..1" --> "0..*" C6 : reserves
+C1 "1" --> "1..*" C3 : requires
+C1 "1" --> "0..*" C7 : hasReservations
+C1 "0..*" --> "0..*" C1 : prerequisites / dependents
+C2 "1" *--> "0..*" C1 : containsTasks
+C2 "1" --> "0..*" C11 : recordsHistory
+C2 "1" --> "1" C4 : settlementResult
+C2 "1" *--> "0..*" C65 : recordsConsumables
+C7 "0..*" --> "1" C6 : reservedResource
+C10 "1" --> "0..*" C11 : performedActions
+C10 "0..1" --> "0..1" C8 : personnelProfile
+C11 "1" --> "0..1" C1 : task
+C13 "1" -- "1" C20
+C16 "1" -- "1" C10
+C17 "1" -- "1" C11
+C18 "1" -- "1" C20
+C18 "1" -- "1" C19
+C18 "1" -- "1" C23
+C19 "1" -- "1" C12
+C22 "1" -- "1" C10
+C24 "1" -- "1" C37
+C25 "1" -- "1" C37
+C26 "1" -- "1" C24
+C26 "1" -- "1" C41
+C26 "1" -- "1" C37
+C27 "1" -- "1" C29
+C27 "1" -- "1" C28
+C27 "1" -- "1" C41
+C27 "1" -- "1" C2
+C27 "1" -- "1" C37
+C29 "1" -- "1" C30
+C30 "1" -- "1" C49
+C31 "1" -- "1" C37
+C32 "1" -- "1" C5
+C32 "1" -- "1" C37
+C32 "1" -- "1" C33
+C33 "1" -- "1" C37
+C36 "1" -- "1" C37
+C38 "1" -- "1" C25
+C39 "1" -- "1" C32
+C40 "1" -- "1" C18
+C40 "1" -- "1" C16
+C40 "1" -- "1" C17
+C40 "1" -- "1" C21
+C40 "1" -- "1" C56
+C41 "1" -- "1" C24
+C41 "1" -- "1" C33
+C41 "1" -- "1" C56
+C42 "1" -- "1" C31
+C42 "1" -- "1" C56
+C43 "1" -- "1" C38
+C43 "1" -- "1" C45
+C43 "1" -- "1" C56
+C44 "1" -- "1" C39
+C44 "1" -- "1" C47
+C44 "1" -- "1" C56
+C45 "1" -- "1" C47
+C45 "1" -- "1" C46
+C45 "1" -- "1" C37
+C45 "1" -- "1" C56
+C48 "1" -- "1" C22
+C48 "1" -- "1" C56
+C50 "1" -- "1" C48
+C50 "1" -- "1" C56
+C51 "1" -- "1" C52
+C56 "1" -- "1" C57
+C57 "0..*" -- "1" C58
+C58 "1" -- "1" C37
+C58 "1" -- "1" C33
+C5 --|> C6
+C8 --|> C6
+C34 --|> C35
+C36 --|> C35
+C36 --|> C33
+C58 --|> C55
+C57 --|> C54
+C24 ..> C27
+C27 ..> C28
+C27 ..> C29
+C29 ..> C30
+C26 ..> C37
+C32 ..> C37
+C31 ..> C37
+C16 ..> C10
+C22 ..> C10
+C21 ..> C10
+C17 ..> C11
+C20 ..> C13
+C19 ..> C12
+C24 ..> C2
+C38 ..> C1
+C41 ..> C33
+C41 ..> C36
+C41 ..> C37
+C44 ..> C39
+C41 ..> C24
+C40 ..> C16
+C40 ..> C17
+C40 ..> C18
+C48 ..> C22
+C43 ..> C38
+C42 ..> C31
+C45 ..> C37
+C30 ..> C49
+C36 ..> C35
+C36 ..> C33
+C38 ..> C32
+C18 ..> C20
+C39 ..> C32
+C32 ..> C33
+C25 ..> C37
+C24 ..> C26
+C20 ..> C2
+C21 ..> C6
+C17 ..> C2
+C41 ..> C45
+C43 ..> C45
+C45 ..> C47
+C45 ..> C46
+C48 ..> C57
+C57 ..> C58
+C33 ..> C52
+C33 ..> C51
+C58 ..> C24
+C32 ..> C5
+C31 ..> C6
+C21 ..> C51
+C38 ..> C25
+C51 ..> C52
+C51 ..> C53 : uses
+C6 ..> C9
+C28 ..> C2
+C28 ..> C7
+C28 ..> C8
+C28 ..> C5
+C28 ..> C65
+C1 ..> C59
+C10 ..> C60
+C8 ..> C61
+C5 ..> C62
+C2 ..> C63
+C2 ..> C64
+C20 ..|> C23
+C19 ..|> C23
+
+note right of C33
+  {atomic reservation: all requested resources are reserved or none are}
+  {a resource has at most one active reservation}
+  {exactly one Field Commander per active task}
+end note
+note right of C1
+  {dependency graph is a DAG: no cycles}
+end note
+note right of C2
+  {incident closes only after all tasks are final and settlement is approved}
+end note
+@enduml
+
+
+
+
+
