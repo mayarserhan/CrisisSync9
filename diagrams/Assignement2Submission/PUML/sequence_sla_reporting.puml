@@ -1,0 +1,123 @@
+@startuml
+actor "Month-End Scheduler" as p_Month_End_Scheduler
+actor "System Administrator" as p_System_Administrator
+boundary "adminUI : SystemAdministratorUI" as p_adminUI_SystemAdministratorUI
+control "adminClientControl : ClientControl" as p_adminClientControl_ClientControl
+participant "adminClient : CrisisSyncClient" as p_adminClient_CrisisSyncClient
+participant "server : CrisisSyncServer" as p_server_CrisisSyncServer
+control "reportControl : ReportControl" as p_reportControl_ReportControl
+control "slaControl : SLAReportControl" as p_slaControl_SLAReportControl
+participant "db : DBController" as p_db_DBController
+entity "slaReport : SLAReport" as p_slaReport_SLAReport
+alt Generate an SLA report
+  alt Scheduled month-end trigger
+    p_Month_End_Scheduler -> p_reportControl_ReportControl : 1: generateMonthlyReports()
+    note right of p_reportControl_ReportControl : Run at 00:00:00 UTC on the first day of the new month.\nSelect the preceding UTC month and use actor ID SYSTEM.
+  else Server startup
+    p_server_CrisisSyncServer -> p_reportControl_ReportControl : 2: checkAndRunMissedMonthlyReports()
+    note right of p_reportControl_ReportControl : Find every missed scheduled month and run it\nwithin five minutes of restart with actor ID SYSTEM.
+  else On-demand generation
+    p_System_Administrator -> p_adminUI_SystemAdministratorUI : 3: generateForMonth(month: Date)
+    p_adminUI_SystemAdministratorUI -> p_adminClientControl_ClientControl : 4: sendRequest(request: Request)
+    p_adminClientControl_ClientControl -> p_adminClient_CrisisSyncClient : 5: sendRequest(request: Request)
+    p_adminClient_CrisisSyncClient -> p_server_CrisisSyncServer : 6: handleRequest(request: Request)
+    alt Caller is not an authenticated System Administrator
+      note left of p_reportControl_ReportControl : Set authorization error before any report access.
+    else Authorized caller selected an invalid, current, or future month
+      note left of p_reportControl_ReportControl : Set error requiring a completed past UTC month.
+    else Authorized caller selected a completed past UTC month
+      p_server_CrisisSyncServer -> p_reportControl_ReportControl : 7: generateFor(month: Date)
+      note right of p_reportControl_ReportControl : Use the selected month and year.\nUse the authenticated administrator ID for the audit.
+    end
+  end
+  opt One or more scheduled months are due, or the on-demand request was accepted
+    loop Each due UTC month or the single requested past month
+      p_reportControl_ReportControl -> p_slaControl_SLAReportControl : 8: generateReport()
+      p_slaControl_SLAReportControl -> p_db_DBController : 9: getObject(type, id)
+      note right of p_db_DBController : Read incident and task history with a parameterized query.\nUse the target UTC month start inclusive and the\nnext month start exclusive.
+      p_db_DBController --> p_slaControl_SLAReportControl : 10: historical records, empty result, or read error
+      alt Historical read failed or required timestamps are invalid
+        note right of p_slaControl_SLAReportControl : Record the failure and preserve existing reports.
+        p_slaControl_SLAReportControl --> p_reportControl_ReportControl : 11: generation completed with an error
+      else Historical data is valid
+        note left of p_db_DBController : Qualifying incidents are non-cancelled, have all tasks\nin final states and have at least one Completed task.\nInclude otherwise qualifying Open incidents pending settlement.\nThe latest Completed or Cancelled task transition must\nfall in the target month. Measure from incident opening\nto that transition.
+        note right of p_slaControl_SLAReportControl : Building Collapse, Fire, Traffic Accident,\nHazMat Leak, and Natural Disaster.
+        loop Each incident type
+          alt Type has qualifying incidents
+            p_slaControl_SLAReportControl -> p_slaControl_SLAReportControl : 12: calculateAverageTimeToLastTaskClosure()
+          else Type has no qualifying incidents
+            note left of p_db_DBController : Record N/A for this type.
+          end
+        end
+        p_slaControl_SLAReportControl -> p_db_DBController : 13: beginTransaction()
+        loop Each incident type until the first persistence failure
+          p_slaControl_SLAReportControl -> p_db_DBController : 14: getObject(type, id)
+          p_db_DBController --> p_slaControl_SLAReportControl : 15: stored row for month and type, no row, or error
+          alt No stored row for this month and type
+            create p_slaReport_SLAReport
+            p_slaControl_SLAReportControl -> p_slaReport_SLAReport : 16: <<create>>
+            p_slaControl_SLAReportControl -> p_db_DBController : 17: insertObject(entity)
+          else Stored row exists
+            p_slaControl_SLAReportControl -> p_db_DBController : 18: updateObject(entity)
+          else Row lookup failed
+            note right of p_slaControl_SLAReportControl : Record the persistence failure and stop the loop.
+          end
+        end
+        opt All five report rows were staged
+          p_slaControl_SLAReportControl -> p_db_DBController : 19: appendAuditEntry()
+          note right of p_db_DBController : Append one entry for the UTC report month,\nincluding a month with all N/A values.\nRecord the exact synchronized server UTC time\nand the authenticated administrator ID or SYSTEM.
+          opt Audit entry was staged
+            p_slaControl_SLAReportControl -> p_db_DBController : 20: commitTransaction()
+            p_db_DBController --> p_slaControl_SLAReportControl : 21: commit outcome
+          end
+        end
+        alt Commit confirmed
+          note right of p_slaControl_SLAReportControl : Make the committed month and all five values available.
+          p_slaControl_SLAReportControl --> p_reportControl_ReportControl : 22: generation completed
+        else Report generation could not be committed
+          opt Transaction is still open
+            p_slaControl_SLAReportControl -> p_db_DBController : 23: rollbackTransaction()
+            p_db_DBController --> p_slaControl_SLAReportControl : 24: rollback complete
+          end
+          p_slaControl_SLAReportControl --> p_reportControl_ReportControl : 25: generation completed with an error
+        end
+      end
+    end
+  end
+  opt Request came from the administrator's client
+    opt On-demand request was accepted
+      p_reportControl_ReportControl --> p_server_CrisisSyncServer : 26: on-demand processing completed
+    end
+    p_server_CrisisSyncServer --> p_adminClient_CrisisSyncClient : 27: Response with committed report or explicit error
+    p_adminClient_CrisisSyncClient -> p_adminClientControl_ClientControl : 28: handleResponse(response: Response)
+    p_adminClientControl_ClientControl --> p_adminUI_SystemAdministratorUI : 29: generation result or error
+    p_adminUI_SystemAdministratorUI --> p_System_Administrator : 30: display generated month and five SLA values, or error
+  end
+else View a stored SLA report
+  loop Each month selected in Management Reports
+    p_System_Administrator -> p_adminUI_SystemAdministratorUI : 31: viewReports()
+    note right of p_adminUI_SystemAdministratorUI : Include the selected SLA report month and year in the request.
+    p_adminUI_SystemAdministratorUI -> p_adminClientControl_ClientControl : 32: sendRequest(request: Request)
+    p_adminClientControl_ClientControl -> p_adminClient_CrisisSyncClient : 33: sendRequest(request: Request)
+    p_adminClient_CrisisSyncClient -> p_server_CrisisSyncServer : 34: handleRequest(request: Request)
+    alt Authenticated System Administrator
+      p_server_CrisisSyncServer -> p_reportControl_ReportControl : 35: viewReports()
+      p_reportControl_ReportControl -> p_db_DBController : 36: getObject(type, id)
+      note right of p_db_DBController : Read the selected month's five stored rows in one query.
+      p_db_DBController --> p_reportControl_ReportControl : 37: month rows, including any N/A values, or read error
+      alt Complete report exists
+        note right of p_reportControl_ReportControl : Make the selected month's stored values available.
+      else Report is missing, incomplete, or unreadable
+        note right of p_reportControl_ReportControl : Set report unavailable error.
+      end
+      p_reportControl_ReportControl --> p_server_CrisisSyncServer : 38: stored-report lookup completed
+    else Unauthorized
+      note left of p_reportControl_ReportControl : Set authorization error before any report lookup.
+    end
+    p_server_CrisisSyncServer --> p_adminClient_CrisisSyncClient : 39: Response with stored report or explicit error
+    p_adminClient_CrisisSyncClient -> p_adminClientControl_ClientControl : 40: handleResponse(response: Response)
+    p_adminClientControl_ClientControl --> p_adminUI_SystemAdministratorUI : 41: selected month's report or error
+    p_adminUI_SystemAdministratorUI --> p_System_Administrator : 42: display selected month and five SLA values, or error
+  end
+end
+@enduml

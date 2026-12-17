@@ -1,0 +1,540 @@
+@startuml
+package "braude-ocsf-plus2" {
+	package Client {
+		+class AbstractClient {
+		}
+	}
+	package Server {
+		+class AbstractServer {
+			+sendToAllClients(update: Object): void
+		}
+	}
+}
+package JavaFX {
+	+class CrisisSyncApplication {
+		+start(primaryStage: Stage): void
+		+showInterfaceForRole()
+	}
+}
+package Database {
+	+class DBController {
+		+insertObject(entity): void
+		+getObject(type, id): Object
+		+updateObject(entity): void
+		+deleteObject(entity): void
+		+beginTransaction(): void
+		+commitTransaction(): void
+		+rollbackTransaction(): void
+		+lockResources(ids: List): List
+		+lockTask(id: int): Task
+		+mapEntityToRelationalRecord()
+		+appendAuditEntry()
+		+readCurrentResourceStatus()
+		+loadResourceReservationHistory()
+	}
+	+class "TransactionManager
+" as TransactionManager_ {
+		+commitTransaction(): void
+		+rollbackTransaction(): void
+		+beginTransaction(): void
+		+lockResource(): void
+		+lockTask(): void
+	}
+	+class JDBC {
+		+connect(): Connection
+		+disconnect(): void
+		+executeQuery(): ResultSet
+		+executePreparedStatement(sql: String, parameters: List): int
+	}
+}
+package Boundaries {
+	+class NationalClearingSystem {
+	}
+	package "Administration <<boundary>>  " {
+		+class SystemAdministratorUI {
+			+runDataLoadingModule()
+			+viewIncidentHistory(): void
+			+viewIncidentDetails(): void
+			+filterHistory(): void
+			+viewReports(): void
+			+generateForMonth(month: Date): void
+			+manageAccountsAndPermissions(): void
+			+displayResourceUtilizationChart(): void
+		}
+	}
+	package "IncidentDispatch <<boundary>>  " {
+		+class DispatcherUI {
+			+openIncident()
+			+cancelIncident()
+			+buildTaskTree()
+			+reserveResourcesManually()
+			+requestAutomaticAllocation()
+			+monitorIncidentsInRealTime(): void
+			+cancelTask()
+			+confirmTaskCancellation(): void
+			+closeIncident(): void
+			+displaySettlementRejection(): void
+		}
+	}
+	package "ResourcesAndFieldOperations <<boundary>>  " {
+		+class LogisticsResourcesOfficerUI {
+			+updateEquipmentMaintenanceStatus()
+			+updatePersonnelAvailability()
+			+transferToolsBetweenStations()
+		}
+		+class FieldCommanderUI {
+			+viewAssignedEvents()
+			+viewAssignedTasks()
+			+reportTaskCompletion()
+			+reportEquipmentFailure()
+			+closeAssignedTask(): void
+		}
+		+class FieldCrewMemberUI {
+			+reportShiftStart(): void
+			+reportReadiness(): void
+			+viewAssignedTaskDetails(): void
+			+reportEquipmentFailure(): void
+		}
+	}
+	package IncidentMonitoring {
+		+class IncidentStatusUI {
+			+displayReservationFailure(): void
+			+displayIncidentDetails(): void
+			+displayTaskProgress(): void
+			+displayElapsedIncidentTime(): void
+			+applyServerStatusUpdate(): void
+		}
+		+class TaskTreeUI {
+			+displayTaskTree(): void
+			+displayTaskDependencies(): void
+		}
+		+class TaskDetailsUI {
+			+displayTaskDetails(): void
+			+displayTaskState(): void
+			+displayAssignedCommander(): void
+			+displayReservedResources(): void
+			+displayElapsedVsEstimatedDuration(): void
+			+highlightOverdueTask(): void
+			+displayTaskName(): void
+		}
+	}
+	package Authentication {
+		+class LoginUI {
+			- username: String
+			- password: String
+			+login(): void
+		}
+	}
+}
+package Controls {
+	package "<<control>> Administration" {
+		package Reporting {
+			+class ResourceUtilizationReportControl {
+				+generateReport(): void
+				+calculateMonthlyReservedPercentage()
+			}
+			+interface ReportGenerator {
+				+generateReport(): void
+			}
+			+class ReportControl {
+				+generateMonthlyReports(): void
+				+viewReports(): void
+				+generateFor(month: YearMonth): void
+				+checkAndRunMissedMonthlyReports(): void
+			}
+			+class SLAReportControl {
+				+generateReport(): void
+				+calculateAverageTimeToLastTaskClosure(): Duration()
+			}
+		}
+	}
+	package "<<control>> IncidentAndTaskManagement" {
+		+class DispatcherControl {
+			+openIncident(): void
+			+buildTaskTree(): void
+			+checkForDependencyCycles(): boolean
+			+cancelTask(): void
+			+defineTask(): void
+			+editTaskPrerequisites(): void
+			+countAffectedTasksBeforeCancellation(): int
+			+confirmTaskCancellation()
+		}
+		+class TaskCompletionControl {
+			+completeTask(): void
+			+releaseTaskResources(): void
+			+activateReadyDependentTasks(): void
+			+isAssignedCommander(taskId: int, userId: int): boolean
+		}
+		+class IncidentCancellationControl {
+			+cancelIncident(): void
+			+cancelNonFinalIncidentTasks(): void
+			+releaseCancelledTaskResources(): void
+		}
+		+class IncidentClosureControl {
+			+closeIncident(): void
+			+areAllTasksFinal(): boolean
+		}
+		+class CostCalculationControl {
+			+calculateOperationalCosts(): int
+			+calculatePersonnelCost(): int
+			+calculateEquipmentCost(): int
+			+calculateConsumablesCost(): int
+		}
+		+class BillingControl {
+			+sendBillingRequest(): void
+			+recordSettlementApproval(token: String): void
+			+handleSettlementRejection(): void
+			+sendBillingRequest(cost: int): void
+		}
+		+class SettlementAdapter {
+			+submitSettlement(cost: int): String
+			+simulateRejection(): boolean
+		}
+	}
+	package "<<control>> ResourceManagement" {
+		+class LogisticsControl {
+			+updateEquipmentMaintenanceStatus()
+			+updatePersonnelAvailability(): void
+			+transferToolsBetweenStations(): void
+		}
+		+class EquipmentFailureControl {
+			+markEquipmentFaulty(): void
+		}
+	}
+	package "<<control>> ResourceReservation" {
+		+class ResourceReservationControl {
+			+reserveResourcesManually(): void
+			+allocateReplacementEquipment()
+			+reservePackageAtomically(taskId: int, resourceIds: List, actorId: int): ReservationResult
+			+verifyAllResourcesAvailable(resourceIds: List): boolean
+			+validateExactlyOneFieldCommander(resourceIds: List): boolean
+		}
+		+class NearestResourceCriterion {
+			+selectNearestAvailableResources(): List
+			+selectResourcePackage(task: Task, availableResources: List): List
+		}
+		+interface AllocationStrategy {
+			+selectResourcePackage(task: Entities., availableResources: List): List
+		}
+		+class AutomaticAllocationControl {
+			- maxAlternativeAttempts: int = 2.
+			- strategy: AllocationStrategy
+			+requestAutomaticAllocation(): void
+			+tryNextAvailableAlternative(): boolean
+			+setStrategy(strategy: AllocationStrategy): void
+		}
+	}
+	package "<<control>>LiveStatus" {
+		+class LiveStatusControl {
+			+pushTaskStatusUpdate(): void
+			+pushResourceStatusUpdate(): void
+			+isTaskOverdue(): boolean
+			+highlightOverdueTask(): void
+			+publishToRelevantClients(): void
+			+calculateProgress(): double
+		}
+		+enum ReservationResult {
+			- SUCCESS
+			- CONFLICT
+			- LOCK_TIMEOUT
+			- INVALID_TASK_STATE
+			- UNAUTHORIZED
+			- INVALID_RESOURCE_PACKAGE
+			- RESOURCE_UNAVAILABLE
+		}
+	}
+	package FieldOperations {
+		+class FieldCommanderControl {
+			+reportTaskCompletion(): void
+			+reportEquipmentFailure(): void()
+			+listCommandedIncidents(): List
+			+listCommandedTasks(): List
+		}
+		+class FieldCrewControl {
+			+reportShiftStart(): void
+			+reportReadiness(): void
+			+viewAssignedTaskDetails(): void
+			+reportEquipmentFailure(): void()
+		}
+	}
+	package Authentication {
+		+class UserManagementControl {
+			+manageAccountsAndPermissions()
+		}
+		+class AuthenticationControl {
+			-username(): String
+			-password(): String
+			+authenticate(): boolean
+		}
+		+class InitialDataLoader {
+			+loadInitialData(): void
+		}
+		+class IncidentHistoryControl {
+			+viewHistory(): void
+			+filterHistory(): void
+			+viewDetails(): void
+			+viewAuditTimeline(): void
+			+viewSettlementApproval()
+		}
+	}
+}
+package Entities {
+	package "<<entity>> Incidents and Tasks" {
+		+class Task {
+			- name: String
+			- estimatedDuration: int
+			- status: TaskStatus
+			- startedAt: DateTime
+			- closedAt: DateTime
+			- taskId: int
+			+canEditDependencies(): boolean
+			+canReserveResources(): boolean
+			+hasCompletedPrerequisites(): boolean
+			+markCancelled(): void
+			+isFinal(): boolean
+			+markReady(): void
+			+markActive(): void
+			+markCompleted(): void
+		}
+		+class Incident {
+			- name: String
+			- type: IncidentType
+			- location: String
+			- openedAt: DateTime
+			- cancelledAt: DateTime
+			- transactionToken: String
+			- settlementApproved: boolean
+			- closedAt: DateTime
+			- status: IncidentStatus
+			- incidentId: int
+			+allTasksFinal(): boolean
+			+markCancelled(): void
+			+markClosed(): void
+		}
+		+class Class {
+		}
+		+class Class2 {
+		}
+		+class Class3 {
+		}
+		+class ResourceRequirement {
+			- personnelRole: PersonnelRole
+			- equipmentType: EquipmentType
+			- quantity: int
+			+isValid(): boolean
+		}
+		+class SettlementResult {
+			- approved: boolean
+			- transactionToken: String
+			+isApproved(): boolean
+		}
+		+enum IncidentType {
+			 BUILDING_COLLAPSE
+			 FIRE
+			 TRAFFIC_ACCIDENT
+			 HAZMAT_LEAK
+			 NATURAL_DISASTER
+		}
+		+enum IncidentStatus {
+			 OPEN
+			 CLOSED
+			 CANCELLED
+		}
+		+enum TaskStatus {
+			 BLOCKED
+			 READY
+			 ACTIVE
+			 COMPLETED
+			 CANCELLED
+		}
+	}
+	package "<<entity>> Resources" {
+		+class Equipment {
+			- type: EquipmentType
+			- engineHours: int
+			- currentStationId: int
+			- lastStatusUpdate: DateTime
+			- version: int
+			+isOperational(): boolean
+		}
+		+class Resource {
+			- id: String
+			- currentLocation: String
+			- status: ResourceStatus
+			+isAvailable(): boolean
+		}
+		+class ResourceReservation {
+			- reservedAt: DateTime
+			- releasedAt: DateTime
+			+isActive(): boolean
+		}
+		+class Personnel {
+			- name: String
+			- role: PersonnelRole
+			+canPerformAssignedRole(): boolean
+		}
+		+enum ResourceStatus {
+			 AVAILABLE
+			 RESERVED
+			 OUT_OF_SERVICE
+			 UNAVAILABLE
+		}
+		+enum PersonnelRole {
+			 MEDIC
+			 HEAVY_EQUIPMENT_OPERATOR
+			 FIREFIGHTER
+			 HAZMAT_SPECIALIST
+			 RESCUER
+			 FIELD_COMMANDER
+		}
+		+enum EquipmentType {
+			 AMBULANCE
+			 FIRE_TRUCK
+			 BULLDOZER
+			 DECONTAMINATION_TENT
+			 GENERATOR
+		}
+	}
+	package "<<entity>> Users and Records" {
+		+class User {
+			- username: String
+			- passwordHash: String
+			- role: UserRole
+			- userId: int
+			+getRole(): UserRole
+		}
+		+class AuditLog {
+			- action: String
+			- timestamp: DateTime
+			- actorId: int
+			- logId: int
+			- targetId: int
+			- details: String
+			- incidentId: int
+			+recordAction(): void
+		}
+		+class ResourceUtilizationReport {
+			- period: Date
+			- category: String
+			- utilizationPercent: double
+			+calculateUtilizationPercent(): double
+		}
+		+class SLAReport {
+			- month: YearMonth
+			- incidentType: IncidentType
+			- averageDuration: Duration
+			+meetsSLA(): boolean
+			+calculateAverageDuration(): Duration
+		}
+		+enum UserRole {
+			 SYSTEM_ADMINISTRATOR
+			 DISPATCHER
+			 FIELD_COMMANDER
+			 FIELD_CREW_MEMBER
+			 LOGISTICS_RESOURCES_OFFICER
+		}
+	}
+}
++class ClientControl {
+	+sendRequest(request: Request): void
+	+handleResponse(response: Response): void
+	+handleUpdate(update: Response): void
+}
++class CrisisSyncServer {
+	+handleRequest(request: Request): Response
+	+pushUpdate(update: Response): void
+}
++class CrisisSyncClient {
+	+sendRequest(request: Request): void
+	+receiveUpdate(update: Response): void
+	+reconnect(): void
+	+syncSnapshot(): void
+}
+note "Strategy Design Pattern - NFR-18\nAutomaticAllocationControl uses AllocationStrategy.\nNearestResourceCriterion selects nearby resources.\nResourceReservationControl reserves the package atomically.\nNew criteria can implement AllocationStrategy." as Strategy – NFR-18
+note "Strict 4-Layer Architecture (NFR-20):\nBoundary-to-Control connections represent logical ECB interactions\nmediated strictly over OCSF (CrisisSyncClient <-> CrisisSyncServer).\nJavaFX/Boundaries have zero direct imports of Controls or SQL/ORM." as note_AIZTgkWAUAAACjz_
+Task "1" -- "1..*" ResourceRequirement
+Resource <|-- Equipment
+Resource <|-- Personnel
+Incident "1" *-- "0..*" Task
+User "0..1" -- "0..1" Personnel
+User "1" -- "0..*" AuditLog
+Task "1" -- "0..*" ResourceReservation
+ResourceReservation "0..*" -- "1" Resource
+Incident "0..1" -- "0..*" AuditLog
+CrisisSyncApplication -- LoginUI
+IncidentStatusUI -- TaskDetailsUI
+IncidentStatusUI -- TaskTreeUI
+CrisisSyncClient "0..*" -- "1" CrisisSyncServer
+SettlementAdapter -- NationalClearingSystem
+DispatcherUI -- DispatcherControl
+SystemAdministratorUI -- ReportControl
+LoginUI -- ClientControl
+FieldCommanderUI -- FieldCommanderControl
+IncidentCancellationControl -- DispatcherControl
+FieldCommanderControl -- TaskCompletionControl
+FieldCrewControl -- EquipmentFailureControl
+TaskCompletionControl -- LiveStatusControl
+IncidentClosureControl -- BillingControl
+IncidentClosureControl -- CostCalculationControl
+BillingControl -- SettlementAdapter
+SystemAdministratorUI -- UserManagementControl
+CrisisSyncServer -- IncidentHistoryControl
+SystemAdministratorUI -- ClientControl
+ReportControl -- ResourceUtilizationReportControl
+UserManagementControl -- User
+IncidentHistoryControl -- AuditLog
+EquipmentFailureControl -- Equipment
+FieldCrewMemberUI -- FieldCrewControl
+JavaFX ..> Boundaries
+Boundaries ..> braude_ocsf_plus2
+braude_ocsf_plus2 ..> Controls
+Controls ..> Entities
+Database ..> Entities
+ReportControl -- ReportGenerator
+SLAReport -- SLAReportControl
+ResourceUtilizationReportControl -- ResourceUtilizationReport
+AuditLog "0..*" -- "0..1" Task
+Controls ..> Database
+IncidentCancellationControl -- DispatcherUI
+IncidentClosureControl -- DispatcherUI
+FieldCommanderUI -- IncidentStatusUI
+FieldCrewMemberUI -- TaskDetailsUI
+IncidentClosureControl -- Incident
+AuthenticationControl -- User
+DBController ..> JDBC : uses
+ClientControl -- CrisisSyncClient
+LoginUI -- ClientControl
+DispatcherUI -- ClientControl
+IncidentStatusUI -- ClientControl
+FieldCrewMemberUI -- ClientControl
+FieldCommanderUI -- ClientControl
+LogisticsResourcesOfficerUI -- ClientControl
+SystemAdministratorUI -- ClientControl
+Incident "1" -- "0..1" SettlementResult
+CrisisSyncApplication -- ClientControl
+Task -- ResourceUtilizationReport
+AbstractServer <|-- CrisisSyncServer
+AbstractClient <|-- CrisisSyncClient
+ResourceReservationControl ..> DBController
+CrisisSyncServer -- ResourceReservationControl
+EquipmentFailureControl -- ResourceReservationControl
+CrisisSyncServer -- ResourceReservationControl
+AutomaticAllocationControl -- AllocationStrategy
+AllocationStrategy <|.. NearestResourceCriterion
+Task "0..*" -- "0..*" Task
+Personnel ..> PersonnelRole
+Equipment ..> EquipmentType
+Resource ..> ResourceStatus
+Incident ..> IncidentStatus
+ReportGenerator <|.. SLAReportControl
+ReportGenerator <|.. ResourceUtilizationReportControl
+ResourceReservationControl ..> ReservationResult
+ReportControl -- SLAReportControl
+InitialDataLoader -- InitialDataLoader
+InitialDataLoader ..> DBController
+Task ..> TaskStatus
+Task ..> TaskStatus
+ResourceRequirement ..> PersonnelRole
+ResourceRequirement ..> EquipmentType
+SLAReport ..> IncidentType
+@enduml
